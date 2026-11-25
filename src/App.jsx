@@ -6,13 +6,11 @@ import {
 } from "lucide-react";
 import "./App.css";
 
-// ADMIN LOGIN
 const ADMIN_EMAIL = "admin@skycast.com";
 const ADMIN_PASSWORD = "Admin@123";
 
 // FAMOUS INDIAN CITY LANDMARKS
 const landmarks = {
-  // Andhra Pradesh
   vijayawada: "Prakasam Barrage",
   visakhapatnam: "Kailasagiri Beach View",
   vizag: "Kailasagiri Beach View",
@@ -22,43 +20,31 @@ const landmarks = {
   kurnool: "Konda Reddy Fort",
   rajahmundry: "Godavari Bridge",
   guntur: "Amaravati Stupa",
-
-  // Telangana
   hyderabad: "Charminar",
   warangal: "Warangal Fort",
   karimnagar: "Elgandal Fort",
-
-  // Tamil Nadu
   chennai: "Marina Beach",
   madurai: "Meenakshi Amman Temple",
   coimbatore: "Marudhamalai Temple",
   ooty: "Ooty Botanical Garden",
   thanjavur: "Brihadeeswara Temple",
-
-  // Karnataka
   bengaluru: "Vidhana Soudha",
   bangalore: "Vidhana Soudha",
   mysuru: "Mysore Palace",
   mysore: "Mysore Palace",
   hampi: "Hampi Stone Chariot",
   mangaluru: "Panambur Beach",
-
-  // Kerala
   kochi: "Chinese Fishing Nets",
   cochin: "Chinese Fishing Nets",
   thiruvananthapuram: "Padmanabhaswamy Temple",
   trivandrum: "Padmanabhaswamy Temple",
   alappuzha: "Alleppey Backwaters",
   munnar: "Munnar Tea Gardens",
-
-  // Maharashtra
   mumbai: "Gateway of India",
   pune: "Shaniwar Wada",
   nashik: "Trimbakeshwar Temple",
   aurangabad: "Ajanta Caves",
   nagpur: "Deekshabhoomi",
-
-  // North India
   delhi: "India Gate",
   "new delhi": "India Gate",
   agra: "Taj Mahal",
@@ -73,16 +59,12 @@ const landmarks = {
   rishikesh: "Lakshman Jhula",
   haridwar: "Har Ki Pauri",
   chandigarh: "Rock Garden",
-
-  // Gujarat and Goa
   ahmedabad: "Sabarmati Riverfront",
   surat: "Dumas Beach",
   vadodara: "Laxmi Vilas Palace",
   rajkot: "Kaba Gandhi No Delo",
   goa: "Basilica of Bom Jesus",
   panaji: "Our Lady of the Immaculate Conception Church",
-
-  // East and Northeast India
   kolkata: "Victoria Memorial",
   darjeeling: "Darjeeling Himalayan Railway",
   bhubaneswar: "Lingaraj Temple",
@@ -92,8 +74,6 @@ const landmarks = {
   gangtok: "Rumtek Monastery",
   patna: "Golghar",
   ranchi: "Hundru Falls",
-
-  // Other destinations
   leh: "Shanti Stupa",
   srinagar: "Dal Lake",
   kozhikode: "Kozhikode Beach",
@@ -103,23 +83,19 @@ const landmarks = {
 // WEATHER CONDITION
 function getWeather(code) {
   if (code === 0) return ["Clear Sky", Sun];
-  if (code === 1 || code === 2 || code === 3)
-    return ["Cloudy", Cloud];
-  if (code === 45 || code === 48)
-    return ["Foggy", Cloud];
-  if (code >= 51 && code <= 67)
+  if (code <= 3) return ["Cloudy", Cloud];
+  if (code <= 48) return ["Foggy", Cloud];
+  if (code <= 67 || (code >= 80 && code <= 82))
     return ["Rainy", CloudRain];
   if (code >= 71 && code <= 77)
     return ["Snowy", Cloud];
-  if (code >= 80 && code <= 82)
-    return ["Rainy", CloudRain];
   if (code >= 95)
     return ["Thunderstorm", CloudRain];
 
   return ["Partly Cloudy", CloudSun];
 }
 
-// FIND FAMOUS LANDMARK IMAGE
+// LANDMARK IMAGE SEARCH
 async function getLandmarkImage(cityName) {
   const key = cityName.toLowerCase().trim();
   const landmark = landmarks[key];
@@ -150,27 +126,26 @@ async function getLandmarkImage(cityName) {
     );
 
     if (!response.ok) {
-      throw new Error("Image service unavailable");
+      throw new Error("Image search failed");
     }
 
     const data = await response.json();
     const pages = Object.values(data.query?.pages || {});
 
-    const validImage = pages.find(page => {
-      const url = page.imageinfo?.[0]?.thumburl ||
-                  page.imageinfo?.[0]?.url;
-
-      return url && /\.(jpg|jpeg|png|webp)(\?|$)/i.test(url);
-    });
+    const validImage = pages.find(page =>
+      page.imageinfo?.[0]?.thumburl ||
+      page.imageinfo?.[0]?.url
+    );
 
     if (!validImage) {
-      throw new Error("Landmark image not found");
+      throw new Error("Image not found");
     }
 
     return {
       place: landmark,
-      image: validImage.imageinfo[0].thumburl ||
-             validImage.imageinfo[0].url
+      image:
+        validImage.imageinfo[0].thumburl ||
+        validImage.imageinfo[0].url
     };
 
   } catch (error) {
@@ -185,7 +160,7 @@ async function getLandmarkImage(cityName) {
 
 export default function App() {
 
-  // USER LOGIN STATE
+  // USER AND SESSION DATA
   const [user, setUser] = useState(() => {
     try {
       return JSON.parse(
@@ -213,7 +188,7 @@ export default function App() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
-  // WEATHER STATE
+  // WEATHER DATA
   const [cityInput, setCityInput] = useState("Hyderabad");
   const [city, setCity] = useState("Hyderabad");
   const [weather, setWeather] = useState(null);
@@ -222,7 +197,7 @@ export default function App() {
   const [background, setBackground] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // SAVE REGISTERED USERS
+  // SAVE USERS
   function saveUsers(list) {
     localStorage.setItem(
       "skycastUsers",
@@ -245,9 +220,10 @@ export default function App() {
     sessionStorage.removeItem("skycastUser");
     setUser(null);
     setError("");
+    setPassword("");
   }
 
-  // SIGNUP AND LOGIN FUNCTION
+  // USER AND ADMIN AUTHENTICATION
   function handleAuth(e) {
     e.preventDefault();
     setError("");
@@ -277,7 +253,7 @@ export default function App() {
       }
 
       if (password.length < 6) {
-        setError("Password must contain at least 6 characters.");
+        setError("Password must have at least 6 characters.");
         return;
       }
 
@@ -289,12 +265,10 @@ export default function App() {
       const newUser = {
         name: name.trim(),
         email: cleanEmail,
-        password: password
+        password
       };
 
-      const updated = [...users, newUser];
-
-      saveUsers(updated);
+      saveUsers([...users, newUser]);
 
       login({
         name: newUser.name,
@@ -304,9 +278,8 @@ export default function App() {
 
     } else {
       const found = users.find(
-        u =>
-          u.email === cleanEmail &&
-          u.password === password
+        u => u.email === cleanEmail &&
+             u.password === password
       );
 
       if (!found) {
@@ -322,7 +295,7 @@ export default function App() {
     }
   }
 
-  // SEARCH CITY AND GET LIVE WEATHER
+  // WEATHER SEARCH
   async function searchWeather(e) {
     if (e) e.preventDefault();
 
@@ -335,7 +308,6 @@ export default function App() {
     setError("");
 
     try {
-      // GET CITY LOCATION
       const geoResponse = await fetch(
         `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cityInput.trim())}&count=1&language=en&format=json`
       );
@@ -347,22 +319,18 @@ export default function App() {
       const geoData = await geoResponse.json();
 
       if (!geoData.results?.length) {
-        throw new Error("City not found. Check the spelling.");
+        throw new Error("City not found.");
       }
 
       const location = geoData.results[0];
 
-      // GET WEATHER DATA
       const params = new URLSearchParams({
         latitude: location.latitude,
         longitude: location.longitude,
-
         current:
           "temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure,precipitation",
-
         daily:
           "weather_code,temperature_2m_max,temperature_2m_min",
-
         timezone: "auto",
         forecast_days: "7"
       });
@@ -377,13 +345,11 @@ export default function App() {
 
       const data = await response.json();
 
-      // UPDATE WEATHER
       setWeather(data.current);
       setForecast(data.daily);
       setCity(location.name);
       setCityInput(location.name);
 
-      // GET LANDMARK IMAGE
       const landmarkData = await getLandmarkImage(
         location.name
       );
@@ -400,7 +366,7 @@ export default function App() {
     }
   }
 
-  // LOAD DEFAULT HYDERABAD WEATHER
+  // LOAD DEFAULT CITY
   useEffect(() => {
     if (user?.role === "user") {
       searchWeather();
@@ -415,112 +381,220 @@ export default function App() {
     saveUsers(updated);
   }
 
-  // LOGIN SCREEN
+  // MODERN USER AND ADMIN LOGIN PAGE
   if (!user) {
     return (
-      <div className="login-page">
-        <div className="login-box">
+      <div className="new-login-page">
 
-          <CloudSun size={48} color="#3287e8" />
+        <div className="login-left">
 
-          <h1>SkyCast Weather</h1>
-          <p>Discover weather around the world</p>
-
-          <div className="tabs">
-            <button
-              type="button"
-              onClick={() => {
-                setRole("user");
-                setMode("login");
-                setError("");
-              }}
-            >
-              User Login
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setRole("admin");
-                setError("");
-              }}
-            >
-              Admin Login
-            </button>
+          <div className="brand">
+            <CloudSun size={45} />
+            <h2>SkyCast</h2>
           </div>
 
-          {role === "user" && (
-            <div className="tabs">
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("login");
-                  setError("");
-                }}
-              >
-                Login
-              </button>
+          <div className="hero-content">
+            <span className="hero-tag">
+              YOUR WEATHER COMPANION
+            </span>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("signup");
-                  setError("");
-                }}
-              >
-                Sign Up
-              </button>
+            <h1>
+              Weather changes.
+              <br />
+              Stay prepared.
+            </h1>
+
+            <p>
+              Discover real-time weather updates,
+              explore famous places and plan your day
+              with SkyCast.
+            </p>
+
+            <div className="hero-weather">
+              <Sun size={65} />
+
+              <div>
+                <h2>Explore the world</h2>
+                <p>Weather at your fingertips</p>
+              </div>
             </div>
-          )}
+          </div>
 
-          <form onSubmit={handleAuth}>
+          <p className="left-footer">
+            © 2026 SkyCast Weather Application
+          </p>
 
-            {role === "user" && mode === "signup" && (
-              <input
-                placeholder="Full Name"
-                value={name}
-                onChange={e => setName(e.target.value)}
-                required
-              />
-            )}
+        </div>
 
-            <input
-              type="email"
-              placeholder="Email Address"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              required
-            />
+        <div className="login-right">
 
-            <input
-              type="password"
-              placeholder="Password"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              required
-            />
+          <div className="new-login-box">
 
-            {error && <p className="error">{error}</p>}
+            <div className="mobile-logo">
+              <CloudSun size={40} />
+            </div>
 
-            <button className="main-btn" type="submit">
+            <span className="welcome-label">
+              WELCOME TO SKYCAST
+            </span>
+
+            <h1>
               {role === "admin"
                 ? "Admin Login"
                 : mode === "signup"
                 ? "Create Account"
-                : "Login"}
-            </button>
+                : "Welcome Back!"}
+            </h1>
 
-          </form>
-
-          {role === "admin" && (
-            <p className="admin-info">
-              Demo Admin Login<br />
-              Email: {ADMIN_EMAIL}<br />
-              Password: {ADMIN_PASSWORD}
+            <p className="login-description">
+              {role === "admin"
+                ? "Access your administrator dashboard."
+                : mode === "signup"
+                ? "Create your account to get started."
+                : "Login to explore weather around the world."}
             </p>
-          )}
+
+            <div className="role-switch">
+
+              <button
+                type="button"
+                className={
+                  role === "user" ? "active-role" : ""
+                }
+                onClick={() => {
+                  setRole("user");
+                  setMode("login");
+                  setError("");
+                }}
+              >
+                <Users size={17} />
+                User
+              </button>
+
+              <button
+                type="button"
+                className={
+                  role === "admin" ? "active-role" : ""
+                }
+                onClick={() => {
+                  setRole("admin");
+                  setError("");
+                }}
+              >
+                <Gauge size={17} />
+                Admin
+              </button>
+
+            </div>
+
+            {role === "user" && (
+              <div className="form-switch">
+
+                <button
+                  type="button"
+                  className={
+                    mode === "login" ? "selected-form" : ""
+                  }
+                  onClick={() => {
+                    setMode("login");
+                    setError("");
+                  }}
+                >
+                  Login
+                </button>
+
+                <button
+                  type="button"
+                  className={
+                    mode === "signup" ? "selected-form" : ""
+                  }
+                  onClick={() => {
+                    setMode("signup");
+                    setError("");
+                  }}
+                >
+                  Sign Up
+                </button>
+
+              </div>
+            )}
+
+            <form
+              onSubmit={handleAuth}
+              className="modern-form"
+            >
+
+              {role === "user" && mode === "signup" && (
+                <div className="input-group">
+                  <label>Full Name</label>
+
+                  <input
+                    type="text"
+                    placeholder="Enter your full name"
+                    value={name}
+                    onChange={e => setName(e.target.value)}
+                    required
+                  />
+                </div>
+              )}
+
+              <div className="input-group">
+                <label>Email Address</label>
+
+                <input
+                  type="email"
+                  placeholder="Enter your email"
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="input-group">
+                <label>Password</label>
+
+                <input
+                  type="password"
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  required
+                />
+              </div>
+
+              {error && (
+                <p className="error">{error}</p>
+              )}
+
+              <button
+                type="submit"
+                className="modern-submit"
+              >
+                {role === "admin"
+                  ? "Login as Admin"
+                  : mode === "signup"
+                  ? "Create Account"
+                  : "Login to SkyCast"}
+              </button>
+
+            </form>
+
+            {role === "admin" && (
+              <div className="admin-hint">
+                <p>Demo Admin Credentials</p>
+                <small>Email: admin@skycast.com</small>
+                <small>Password: Admin@123</small>
+              </div>
+            )}
+
+            <p className="login-bottom">
+              Powered by SkyCast Weather
+            </p>
+
+          </div>
 
         </div>
+
       </div>
     );
   }
@@ -532,7 +606,6 @@ export default function App() {
 
         <header>
           <h2>SkyCast Admin Dashboard</h2>
-
           <button onClick={logout}>
             <LogOut size={16} /> Logout
           </button>
@@ -557,9 +630,7 @@ export default function App() {
               {u.name} — {u.email}
             </span>
 
-            <button
-              onClick={() => removeUser(u.email)}
-            >
+            <button onClick={() => removeUser(u.email)}>
               Remove
             </button>
           </div>
@@ -578,9 +649,7 @@ export default function App() {
     <div className="weather-page">
 
       <header>
-        <h2>
-          <CloudSun /> SkyCast
-        </h2>
+        <h2><CloudSun /> SkyCast</h2>
 
         <span>Welcome, {user.name}</span>
 
@@ -597,7 +666,6 @@ export default function App() {
           Search your favourite city and explore its weather.
         </p>
 
-        {/* CITY SEARCH */}
         <form
           className="search-bar"
           onSubmit={searchWeather}
@@ -617,7 +685,6 @@ export default function App() {
 
         {error && <p className="error">{error}</p>}
 
-        {/* WEATHER AND LANDMARK BACKGROUND */}
         <div
           className="weather-banner"
           style={{
@@ -629,9 +696,7 @@ export default function App() {
 
           <div>
             <p>Current Weather</p>
-
             <h2>{city}</h2>
-
             <h3>{place}</h3>
 
             {weather && (
@@ -639,7 +704,6 @@ export default function App() {
                 <div className="big-temp">
                   {Math.round(weather.temperature_2m)}°C
                 </div>
-
                 <p>{condition}</p>
               </>
             )}
@@ -649,7 +713,6 @@ export default function App() {
 
         </div>
 
-        {/* WEATHER DETAILS */}
         <h2>Weather Details</h2>
 
         <div className="details">
@@ -706,7 +769,6 @@ export default function App() {
 
         </div>
 
-        {/* 7 DAY FORECAST */}
         <h2>7-Day Forecast</h2>
 
         <div className="forecast">
